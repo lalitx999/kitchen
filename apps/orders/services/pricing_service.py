@@ -1,21 +1,23 @@
 """
 คิดค่าส่งจากระยะทาง (ฝั่งเซิร์ฟเวอร์เท่านั้น)
-ระยะ = เส้นตรงบนผิวโลกจากพิกัดร้านถึงหมุดลูกค้า (PostGIS) ถนนจริงอาจไกลกว่านี้เล็กน้อย
+ระยะ = ระยะตามถนนจริงจากร้านถึงหมุดลูกค้า (Google Routes API ผ่าน route_distance_service)
+เดิมใช้เส้นตรง (PostGIS) ซึ่งสั้นกว่าทางที่ไรเดอร์ขี่จริง ทำให้คิดค่าส่งขาด
 """
 import math
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
-from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 
 from apps.catalog.models import Branch
+
+from . import route_distance_service
 
 TWO_PLACES = Decimal('0.01')
 
 
 class InvalidLocation(Exception):
-    pass
+    """ข้อความแสดงให้ลูกค้าเห็นได้ — รวมกรณีคำนวณระยะทางไม่ได้ (ต้องไม่ให้สั่ง)"""
 
 
 @dataclass(frozen=True)
@@ -36,18 +38,13 @@ def make_point(latitude, longitude) -> Point:
     return Point(lng, lat, srid=4326)
 
 
-def distance_km(branch: Branch, point: Point) -> Decimal:
+def distance_km(branch: Branch, point: Point, *, requester_id=None) -> Decimal:
     if branch.location is None:
         raise InvalidLocation('ร้านยังไม่ได้ตั้งพิกัด')
-    # ให้ PostGIS คำนวณแบบ geodesic (เมตรจริงบนทรงรีโลก) ไม่ใช่องศา
-    meters = (
-        Branch.objects.filter(pk=branch.pk)
-        .annotate(d=Distance('location', point))
-        .values_list('d', flat=True)
-        .get()
-        .m
-    )
-    return (Decimal(str(meters)) / 1000).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+    try:
+        return route_distance_service.road_distance_km(branch.location, point, requester_id=requester_id)
+    except route_distance_service.RouteDistanceError as exc:
+        raise InvalidLocation(str(exc)) from exc
 
 
 def quote_for_distance(km: Decimal, branch: Branch) -> DeliveryQuote:
@@ -65,8 +62,9 @@ def quote_for_distance(km: Decimal, branch: Branch) -> DeliveryQuote:
     )
 
 
-def quote_delivery(branch: Branch, point: Point) -> DeliveryQuote:
-    return quote_for_distance(distance_km(branch, point), branch)
+def quote_delivery(branch: Branch, point: Point, *, requester_id=None) -> DeliveryQuote:
+    """ใช้ทั้งตอนแสดงค่าส่ง (checkout_quote) และตอนสร้างออเดอร์ (order_service) ให้ตัวเลขตรงกัน"""
+    return quote_for_distance(distance_km(branch, point, requester_id=requester_id), branch)
 
 
 @dataclass(frozen=True)

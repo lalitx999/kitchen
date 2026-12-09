@@ -165,7 +165,7 @@ def checkout_quote(request):
     if has_location:
         try:
             point = pricing_service.make_point(request.POST.get('latitude'), request.POST.get('longitude'))
-            quote = pricing_service.quote_delivery(context['branch'], point)
+            quote = pricing_service.quote_delivery(context['branch'], point, requester_id=request.user.pk)
         except pricing_service.InvalidLocation as exc:
             error = str(exc)
     # คูปอง: ตรวจเงื่อนไขและบอกส่วนลดก่อนสั่ง (ตอนสั่งจริงตรวจซ้ำพร้อมล็อกใน order_service)

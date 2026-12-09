@@ -197,6 +197,10 @@ CART_MAX_LINES = 30
 GOOGLE_MAPS_API_KEY = env('GOOGLE_MAPS_API_KEY', default='')
 # Map ID จาก Google Cloud > Map Management (หมุดแบบใหม่ต้องมี) · ว่าง = ใช้ DEMO_MAP_ID ของ Google (ใช้ทดสอบได้)
 GOOGLE_MAPS_MAP_ID = env('GOOGLE_MAPS_MAP_ID', default='')
+# Routes API (ฝั่งเซิร์ฟเวอร์) คิดระยะทางถนนสำหรับค่าส่ง · ว่าง = คิดค่าส่งไม่ได้ ลูกค้าสั่งไม่ได้
+GOOGLE_ROUTES_API_KEY = env('GOOGLE_ROUTES_API_KEY', default='')
+# TWO_WHEELER = เส้นทางมอเตอร์ไซค์ (ตรงกับไรเดอร์ แต่คิดเงินแพงกว่า) · DRIVE = เส้นทางรถยนต์ (ถูกกว่า)
+GOOGLE_ROUTES_TRAVEL_MODE = env('GOOGLE_ROUTES_TRAVEL_MODE', default='TWO_WHEELER')
 
 # ---------------------------------------------------------------------------
 # ชำระเงิน: QR พร้อมเพย์ + ตรวจสลิปด้วย EasySlip V2

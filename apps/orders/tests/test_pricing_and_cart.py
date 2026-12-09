@@ -8,8 +8,6 @@ from apps.catalog.models import Branch
 
 from apps.orders.services import cart_service, pricing_service
 
-from .conftest import SHOP_LAT, SHOP_LNG
-
 
 @pytest.mark.parametrize('km,fee,rider', [
     ('0.50', '30.00', '25.00'),   # ระยะแรก
@@ -36,13 +34,6 @@ def test_rates_come_from_branch_and_shop_keeps_the_difference():
     assert (rows[5].fee, rows[5].rider_fee, rows[5].shop_fee) == (Decimal('42.00'), Decimal('35.00'), Decimal('7.00'))
     custom = Branch(delivery_base_fare=Decimal('40'), rider_base_fare=Decimal('30'))
     assert pricing_service.quote_for_distance(Decimal('2'), custom).fee == Decimal('40.00')
-
-
-@pytest.mark.django_db
-def test_distance_uses_real_geodesic_distance(branch):
-    # 0.01 องศาละติจูด ~ 1.11 กม.
-    km = pricing_service.distance_km(branch, pricing_service.make_point(SHOP_LAT + 0.01, SHOP_LNG))
-    assert Decimal('1.09') <= km <= Decimal('1.12')
 
 
 @pytest.mark.parametrize('lat,lng', [(None, None), ('abc', '1'), (0, 0), (91, 100), (13, 181)])

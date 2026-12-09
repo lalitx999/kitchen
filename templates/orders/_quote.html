@@ -5,7 +5,7 @@
     <div class="alert alert-warning small mb-0">{{ error }}</div>
   {% elif quote %}
     {% if quote.within_range %}
-      <div class="d-flex align-items-center gap-2 small"><i class="bi bi-signpost-split text-brand"></i>ระยะประมาณ {{ quote.distance_km }} กม. · ค่าส่ง ฿{{ quote.fee|floatformat:"-2" }}</div>
+      <div class="d-flex align-items-center gap-2 small"><i class="bi bi-signpost-split text-brand"></i>ระยะทางถนนประมาณ {{ quote.distance_km }} กม. · ค่าส่ง ฿{{ quote.fee|floatformat:"-2" }}</div>
     {% else %}
       <div class="alert alert-danger small mb-0">ไกลเกินระยะส่ง ({{ quote.distance_km }} กม. ส่งได้ไม่เกิน {{ max_km }} กม.)</div>
     {% endif %}

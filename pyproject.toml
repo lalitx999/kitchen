@@ -2,6 +2,7 @@
 DJANGO_SETTINGS_MODULE = "config.settings.local"
 python_files = ["test_*.py"]
 addopts = "-q"
+markers = ["real_routes: ไม่แทนที่ระยะทางถนนด้วยตัวปลอม (ใช้ทดสอบ route_distance_service เอง)"]
 
 [tool.ruff]
 line-length = 110

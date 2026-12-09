@@ -85,9 +85,10 @@ def place_order(*, customer, branch, cart: PricedCart, details: DeliveryDetails,
 
     try:
         point = pricing_service.make_point(details.latitude, details.longitude)
+        # เรียก Google นอก transaction (ไม่ถือ lock ฐานข้อมูลระหว่างรอ) · ปกติเจอใน cache จากตอนปักหมุด
+        quote = pricing_service.quote_delivery(branch, point, requester_id=customer.pk)
     except pricing_service.InvalidLocation as exc:
         raise OrderError(str(exc)) from exc
-    quote = pricing_service.quote_delivery(branch, point)
     if not quote.within_range:
         raise OrderError(f'ที่อยู่ไกลเกินระยะส่ง ({quote.distance_km} กม.)')
 
