@@ -10,3 +10,4 @@ requests>=2.32
 google-auth>=2.36          # ตรวจ ID token ของ Google Sign-In ฝั่งเซิร์ฟเวอร์
 qrcode[pil]>=7.4           # สร้าง QR พร้อมเพย์
 firebase-admin>=6.5        # ส่ง push notification (FCM) จากเซิร์ฟเวอร์
+djangorestframework>=3.15   # API ของแอปไรเดอร์ (React Native) ที่ /api/v1/

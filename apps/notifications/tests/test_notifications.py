@@ -149,6 +149,21 @@ class FakeMessaging:
     def WebpushFCMOptions(self, **kw):
         return kw
 
+    def AndroidConfig(self, **kw):
+        return kw
+
+    def AndroidNotification(self, **kw):
+        return kw
+
+    def APNSConfig(self, **kw):
+        return kw
+
+    def APNSPayload(self, **kw):
+        return kw
+
+    def Aps(self, **kw):
+        return kw
+
     def send_each_for_multicast(self, message):
         self.sent.append(message)
         responses = [

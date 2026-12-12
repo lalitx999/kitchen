@@ -10,6 +10,7 @@ urlpatterns = [
     path('', include('apps.notifications.urls')), # แจ้งเตือน + service worker ที่ root
     path('rider/', include('apps.delivery.urls')),
     path('console/', include('apps.console.urls')),
+    path('api/', include('apps.api.urls')),          # แอปมือถือ (DRF + Token)
 ]
 
 # Django Admin สำหรับนักพัฒนาเท่านั้น ปิดใน production เป็นค่าเริ่มต้น

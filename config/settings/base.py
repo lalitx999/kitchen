@@ -40,6 +40,8 @@ DJANGO_APPS = [
 ]
 THIRD_PARTY_APPS = [
     'django_htmx',
+    'rest_framework',
+    'rest_framework.authtoken',   # token ของแอปไรเดอร์ (มี migration ตาราง authtoken_token)
 ]
 LOCAL_APPS = [
     'apps.core',
@@ -50,6 +52,7 @@ LOCAL_APPS = [
     'apps.payments',
     'apps.notifications',
     'apps.console',
+    'apps.api',
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -144,6 +147,25 @@ LOGIN_LOCKOUT_SECONDS = env.int('LOGIN_LOCKOUT_SECONDS', default=15 * 60)
 GOOGLE_CLIENT_ID = env('GOOGLE_CLIENT_ID', default='')
 # ค่าเริ่มต้นของ Django (same-origin) บล็อก popup ของ Google Sign-In ไม่ให้ส่งผลกลับมา -> ปุ่ม Google กดแล้วเงียบ
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+
+# ---------------------------------------------------------------------------
+# API แอปมือถือ (DRF) — /api/v1/ เท่านั้น หน้าเว็บยังใช้ session + HTMX เหมือนเดิม
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    # Token อย่างเดียว ไม่เปิด SessionAuthentication: cookie ของหน้าเว็บใช้เรียก API ไม่ได้
+    # จึงไม่ต้องกังวล CSRF ของ API และหน้าเว็บกับแอปแยกกันชัดเจน
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    # ตอบ JSON อย่างเดียว ไม่เปิดหน้า browsable API บน production
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
+    'DEFAULT_THROTTLE_RATES': {
+        # ชั้นนอกของ LOGIN_MAX_FAILURES · `or` กันกรณีใส่ API_LOGIN_RATE= ว่างไว้ใน .env
+        'rider_login': env('API_LOGIN_RATE', default='') or '10/min',
+    },
+    # อยู่หลัง Caddy 1 ชั้น: ใช้ IP ตัวท้ายของ X-Forwarded-For (ที่ Caddy เติม) นับการยิงล็อกอิน
+    'NUM_PROXIES': 1,
+}
 
 # ---------------------------------------------------------------------------
 # ภาษา / เวลา

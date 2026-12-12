@@ -53,6 +53,11 @@ def _messaging():
     return messaging
 
 
+def _android_channel(kind: str) -> str:
+    """ช่องแจ้งเตือนของแอป Android (ต้องตรงกับที่แอปสร้างไว้ใน src/notifications/push.ts)"""
+    return 'jobs' if kind.startswith('job.') else 'default'
+
+
 def send_push(notification_ids) -> int:
     """
     idempotent: แจ้งเตือนที่ส่งแล้ว (sent_at มีค่า) ไม่ส่งซ้ำ · คืนจำนวนเครื่องที่ส่งสำเร็จ
@@ -84,6 +89,17 @@ def send_push(notification_ids) -> int:
             webpush=messaging.WebpushConfig(
                 notification=messaging.WebpushNotification(title=n.title, body=n.body, icon='/static/img/logo-mark.svg'),
                 fcm_options=messaging.WebpushFCMOptions(link=link),
+            ),
+            # แอปไรเดอร์ (React Native): ต้องมี notification ของ Android/iOS ไม่อย่างนั้นตอนปิดแอปจะไม่ขึ้นแจ้งเตือน
+            # token ของเว็บไม่สนใจส่วนนี้ (FCM ใช้เฉพาะส่วนที่ตรงกับแพลตฟอร์มของ token)
+            android=messaging.AndroidConfig(
+                priority='high',
+                notification=messaging.AndroidNotification(
+                    title=n.title, body=n.body, channel_id=_android_channel(n.kind), sound='default',
+                ),
+            ),
+            apns=messaging.APNSConfig(
+                payload=messaging.APNSPayload(aps=messaging.Aps(sound='default')),
             ),
         )
         try:
