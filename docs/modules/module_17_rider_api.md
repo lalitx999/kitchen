@@ -44,12 +44,33 @@
 - `home/` ใช้ 7 query คงที่ ไม่ว่ามีงานกี่งาน (วัดจริงทั้ง 1+2 และ 3+3 งาน) → ล็อกไว้ใน `test_home_query_count_does_not_grow_with_jobs`
 
 ## R0 (user รันเอง)
+เครื่องพัฒนา:
 ```
 pip install -r requirements/local.txt            # ได้ djangorestframework
 python manage.py migrate                         # authtoken (ตาราง authtoken_token)
 python -m pytest apps/api apps/notifications apps/delivery
 ```
-บน server: build image ใหม่ แล้ว `dc exec web python manage.py migrate`
+
+### Deploy ขึ้น tmth-th.com (ต้องทำก่อนแอปจะล็อกอินได้)
+1. เอา branch `rider-api` เข้า main แล้ว push (เครื่องที่มีสิทธิ์ push GitHub)
+2. บน server:
+```
+cd <โฟลเดอร์ kitchen บน server>
+git pull
+dc up -d --build                                  # image ใหม่ต้องมี djangorestframework
+dc up -d --force-recreate web worker beat
+dc exec web python manage.py migrate              # authtoken_token (ตารางใหม่ ไม่แตะตารางเดิม)
+dc logs web --tail 50
+```
+3. ทดสอบจากคอม: `curl -s -o /dev/null -w "%{http_code}" https://tmth-th.com/api/v1/rider/me/` ต้องได้ **401** (มี API แล้ว แต่ยังไม่ได้ล็อกอิน) ถ้าได้ 404 = ยังเป็นโค้ดเก่า
+4. บัญชีไรเดอร์: ใช้บัญชีเดิมที่ใช้หน้าเว็บ /rider/ ได้เลย (role = RIDER) ไม่ต้องสร้างใหม่
+5. ลง APK โปรไฟล์ `preview` (ชี้ https://tmth-th.com) บนมือถือไรเดอร์
+
+### ข้อควรรู้ตอนใช้จริง
+- ล็อกอินแอป = token ใหม่ เครื่องเดิมหลุด (ใช้ได้ทีละเครื่อง) · หน้าเว็บ /rider/ ยังใช้ได้คู่กัน
+- Caddy จำกัดขนาดคำขอ 10MB: รูป 4 รูป quality 0.5 ปกติไม่เกิน แต่ถ้ากล้องความละเอียดสูงมากอาจเกิน → ส่ง 1-2 รูปพอ
+- ถ้ามี Caddy อีกตัวข้างหน้า (ช่วงใช้คู่ระบบเดิม) `NUM_PROXIES=1` จะเห็น IP ของ Caddy ตัวหน้าแทน IP มือถือ: การจำกัดล็อกอิน 10 ครั้ง/นาทีจะนับรวมทุกคน (ไรเดอร์คนเดียวไม่กระทบ) ปรับเป็น 2 ได้ถ้าต้องการ
+- Push ในแอปยังไม่ทำงานจนกว่าจะใส่ `google-services.json` แล้ว build ใหม่ · แผนที่ในแอปต้องมี `GOOGLE_MAPS_ANDROID_KEY`
 
 ## 6. คำถามทบทวน (กฎข้อ 8)
 1. ทำไม API นี้ไม่เปิด SessionAuthentication ทั้งที่หน้าเว็บใช้ session อยู่แล้ว
